@@ -2125,6 +2125,7 @@ img.spi{object-fit:cover;object-position:50% 14%;border-radius:50%;background:#d
 .gcard i,.shopi.gi i{display:block;width:100%;line-height:0}
 .gcard i img.spi,.shopi.gi i img.spi{width:100%;height:auto;aspect-ratio:3/2;border-radius:12px;object-position:50% 20%;margin:0;display:block}
 .gi.lock i img.spi{filter:brightness(.12) grayscale(1)}
+.glgr{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}.glgr button{border:2px solid #d9b45a;background:#fff8e1;color:#6b4a12;border-radius:999px;padding:6px 14px;font:inherit;font-weight:900;cursor:pointer;min-height:40px}.glgr button.on{background:#f0b429;color:#3b2a05;border-color:#b98a1a}
 @media (prefers-reduced-motion:reduce){.gdome span,.gcap,.gpop{animation:none}}
 #guard{position:absolute;left:14px;bottom:14px;width:clamp(110px,16vw,190px);z-index:4;cursor:pointer;filter:drop-shadow(0 6px 10px rgba(30,20,90,.45));animation:gfloat 3.6s ease-in-out infinite}#guard img{width:100%;display:block}
 .gsay{position:absolute;left:62%;bottom:88%;width:max-content;max-width:min(260px,52vw);background:#fff;color:#2a2d6b;border:3px solid #6b6fd6;border-radius:16px;padding:8px 12px;font-weight:900;font-size:17px;line-height:1.35;box-shadow:0 4px 12px rgba(0,0,0,.25)}.gsay:after{content:"";position:absolute;left:18px;bottom:-12px;border:8px solid transparent;border-top:12px solid #6b6fd6;border-bottom:0}
@@ -3635,11 +3636,11 @@ function mkSheet(id,t){let s=$("sh-"+id);if(s)return s;s=document.createElement(
 let RKS="rp",RKR=LS.get("rgRankCache",null),RKLAST=0,RKPUSH=0;
 const rkLocal=()=>CLS.list.map(k=>{const cur=k.id===CLS.cur,st=cur?STARS:bget(k.id,"rgStars",{}),sa=cur?ST:bget(k.id,"rgStat",{}),pf=cur?PF:bget(k.id,"rgProf",{});const r=rpCalc(st,sa,cfgFor(clsGrade(k)).main);let e=(pf&&pf.exp)||0,l=1;while(e>=need(l)){e-=need(l);l++}return{k,cur,...r,lv:l,wins:(sa&&sa.wins)||0,av:(pf&&pf.av)||"🎺"}});
 function rkRows(){const loc=rkLocal();if(!FB()||!Array.isArray(RKR))return loc;const m=new Map(RKR.map(x=>[x.k.id,x]));loc.forEach(x=>m.set(x.k.id,x));return[...m.values()]}
-async function rkPush(){if(!FB())return;try{for(const x of rkLocal()){await fetch(FBU("ranks/"+x.k.id)+"?key="+FBCFG.apiKey,{method:"PATCH",headers:{"content-type":"application/json"},body:JSON.stringify({fields:{name:{stringValue:String(x.k.name).slice(0,12)},rp:{integerValue:String(x.rp)},stars:{integerValue:String(x.stars)},cas:{integerValue:String(x.cas)},lv:{integerValue:String(x.lv)},av:{stringValue:String(x.av).slice(0,20)},t:{integerValue:String(Date.now())}}})})}}catch(e){}}
+async function rkPush(){if(!FB())return;try{for(const x of rkLocal()){await fetch(FBU("ranks/"+x.k.id)+"?key="+FBCFG.apiKey,{method:"PATCH",headers:{"content-type":"application/json"},body:JSON.stringify({fields:{name:{stringValue:String(x.k.name).slice(0,12)},rp:{integerValue:String(x.rp)},stars:{integerValue:String(x.stars)},cas:{integerValue:String(x.cas)},lv:{integerValue:String(x.lv)},av:{stringValue:String(x.av).slice(0,20)},g:{integerValue:String(clsGrade(x.k))},t:{integerValue:String(Date.now())}}})})}}catch(e){}}
 function rkSchedule(){if(!FB())return;clearTimeout(RKPUSH);RKPUSH=setTimeout(rkPush,4000)}
 async function rkFetch(force){if(!FB()||(!force&&Date.now()-RKLAST<15000))return;RKLAST=Date.now();
  try{await rkPush();const r=await fetch(FBU("ranks")+"?pageSize=300&key="+FBCFG.apiKey);if(!r.ok)throw 0;const j=await r.json(),g=(f,k,t)=>f[k]?(+f[k].integerValue||0):0;
-  const L=(j.documents||[]).map(d=>{const f=d.fields||{};return{k:{id:d.name.split("/").pop(),name:(f.name||{}).stringValue||"?"},cur:false,rp:g(f,"rp"),stars:g(f,"stars"),cas:g(f,"cas"),lv:g(f,"lv")||1,wins:0,av:(f.av||{}).stringValue||"🎺"}});
+  const L=(j.documents||[]).map(d=>{const f=d.fields||{};return{k:{id:d.name.split("/").pop(),name:(f.name||{}).stringValue||"?",g:g(f,"g")},cur:false,rp:g(f,"rp"),stars:g(f,"stars"),cas:g(f,"cas"),lv:g(f,"lv")||1,wins:0,av:(f.av||{}).stringValue||"🎺"}});
   const old=JSON.stringify(RKR);RKR=L;LS.set("rgRankCache",L);const sh=$("sh-rank");if(old!==JSON.stringify(L)&&sh&&!sh.hidden)renderHall()}catch(e){}}
 // ---- 排行榜 ----
 function renderRank(){const c=mkSheet("rank","🏆 班級排行榜").querySelector(".sc");
@@ -4128,14 +4129,15 @@ const glPad=n=>String(n).padStart(2,"0"),glN=n=>Number(n||0).toLocaleString();
 function clsRows(){return CLS.list.map(k=>{const cur=k.id===CLS.cur,st=cur?STARS:bget(k.id,"rgStars",{}),sa=cur?ST:bget(k.id,"rgStat",{});const r=rpCalc(st,sa,cfgFor(clsGrade(k)).main);return{k,cur,...r}}).sort((a,b)=>b.rp-a.rp||b.stars-a.stars)}
 function glStats(a){return`<div class="glst">${a.map(([l,v])=>`<div><small>${l}</small><b>${v}</b></div>`).join("")}</div>`}
 function glProg(t,pc,l,r){return`<div class="glpg"><div class="glpt">✧ ${t}</div><div class="glpb"><i style="width:${Math.max(0,Math.min(100,pc))}%"></i></div><div class="glpn"><span>${l}</span><span>${r}</span></div></div>`}
-function hallClass(){const rows=clsRows(),me=myRP(),R=rankOf(me.rp),pos=rows.findIndex(x=>x.cur)+1;
+let HGR=null;
+function hallClass(){const all=clsRows(),me=myRP(),R=rankOf(me.rp),gs=[...new Set(all.map(x=>clsGrade(x.k)))].filter(g=>g>0).sort((a,b)=>a-b);if(HGR===null)HGR=clsGrade(curC())||0;if(HGR&&!gs.includes(HGR))HGR=0;const rows=HGR?all.filter(x=>clsGrade(x.k)===HGR):all,pos=rows.findIndex(x=>x.cur)+1,gch=gs.length>=2?`<div class="glgr" role="tablist" aria-label="選擇年級"><button data-gr="0" class="${HGR?"":"on"}">全部</button>${gs.map(g=>`<button data-gr="${g}" class="${HGR===g?"on":""}">${GN[g-1]}年級</button>`).join("")}</div>`:"";
  const pc=R.hi?(me.rp-R.lo)/(R.hi-R.lo)*100:100;
  const left=`<div class="glc"><div class="glme"><div class="glring" style="--rc:${R.col}"><span>${R.ic}</span></div><div><small>目前段位</small><b>${esc(curC().name)}・${R.name}</b><p>每一場演奏，都是通往榮耀的一步。</p></div></div>
-  ${glStats([["排名","#"+(pos||1)],["積分",glN(me.rp)],["星星",glN(me.stars)],["城堡",glN(me.cas)]])}
+  ${glStats([[HGR?GN[HGR-1]+"年級排名":"排名",pos?"#"+pos:"—"],["積分",glN(me.rp)],["星星",glN(me.stars)],["城堡",glN(me.cas)]])}
   ${glProg("升段進度",pc,R.hi?`${me.rp-R.lo} / ${R.hi-R.lo}`:"已達最高段位",R.hi?`下一段：${R.next}`:"👑 傳說")}
   <div class="glcta"><p>準備好挑戰了嗎？到旋律練功房或冒險地圖闖關，拿星星、攻城堡，班級積分就會往上升！</p><button class="glbtn" data-a="songs">⚔️ 開始闖關</button></div></div>`;
- const right=`<div class="glc"><h3>👑 班級排行榜</h3><div class="glrows">${rows.map((x,i)=>`<div class="glr${x.cur?" me":""}"><span>${glPad(i+1)}</span><b>${esc(x.k.name)}${x.cur?"・本班":""}</b><em>${glN(x.rp)} 分</em></div>`).join("")}</div>
-  <p class="glnote">依段位積分排序：每顆星 +10、每座城堡 +40、每次守護成功 +3。${CLS.list.length<2?"目前只有一個班級，按畫面上方「🏫 我的班級」可以新增其他班互相比賽。":""}</p>
+ const right=`<div class="glc"><h3>👑 班級排行榜</h3>${gch}<div class="glrows">${rows.map((x,i)=>`<div class="glr${x.cur?" me":""}"><span>${glPad(i+1)}</span><b>${esc(x.k.name)}${x.cur?"・本班":""}</b><em>${glN(x.rp)} 分</em></div>`).join("")}</div>
+  <p class="glnote">依段位積分排序：每顆星 +10、每座城堡 +40、每次守護成功 +3。${HGR?`目前只顯示${GN[HGR-1]}年級的班級。`:""}${CLS.list.length<2?"目前只有一個班級，按畫面上方「🏫 我的班級」可以新增其他班互相比賽。":""}</p>
   <details class="glhelp"><summary>📘 段位一覽</summary><div class="rkt">${TIERS.map(t=>`<span class="rk" style="--rc:${t[2]}">${t[1]} ${t[0]}　${t[3]} 分起</span>`).join("")}</div><p>每個段位分成 III、II、I 三階，I 最高。</p></details></div>`;
  return{title:"班級榮耀",grid:left+right,below:"ach"}}
 function hallPersonal(){const T=pkTotals(),songs=Object.keys(PKC.lb||{}).filter(k=>SONGS[k]&&lbList(k).length).sort((a,b)=>lbList(b).length-lbList(a).length);
@@ -4160,7 +4162,7 @@ renderHall=function(tab){if(tab==="p"||tab==="c")HT2=tab;else if(tab==="r"||tab=
   <div class="glf"><div class="glbar">✦　${V.title}　✦</div><div class="glin"><div class="glgrid">${V.grid}</div>${V.below==="ach"?ach:V.below}</div></div>
   <p class="glfoot">✦ 在直笛城鎮勤加練習，開啟你的下一場冒險 ✦</p>`;
  c.querySelector(".gltabs").onclick=e=>{const b=e.target.closest("[data-hm]");b&&renderHall(b.dataset.hm)};
- c.querySelector(".glx").onclick=()=>closeSheet(s);
+ c.querySelector(".glx").onclick=()=>closeSheet(s);c.querySelectorAll("[data-gr]").forEach(b=>b.onclick=()=>{HGR=+b.dataset.gr;renderHall("c")});
  const sel=c.querySelector("#hlsong");sel&&(sel.onchange=()=>{HSONG=sel.value;$("hlboard").innerHTML=songBoard(HSONG)});if(HT2==="p")hkBind(c);const fr=c.querySelector(".hkchip.fresh");fr?fr.scrollIntoView({block:"center"}):(c.scrollTop=0)};
 // ---- 🎋 命運籤筒：在個人榮耀頁直接抽籤、手動加入、上場挑戰 ----
 const JARSVG=`<svg class="jar" viewBox="0 0 100 130" aria-hidden="true"><g class="jsticks">${[[30,-9,14],[38,-4,6],[46,2,2],[54,-2,8],[62,6,4],[69,10,12]].map(([x,r,y])=>`<g transform="rotate(${r} ${x} 60)"><rect x="${x-3}" y="${y}" width="6" height="62" rx="2.5" fill="#f1d9a4" stroke="#b98a4a" stroke-width="1"/><rect x="${x-3}" y="${y}" width="6" height="11" rx="2.5" fill="#d9483b"/></g>`).join("")}</g>
