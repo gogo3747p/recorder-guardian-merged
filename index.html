@@ -4123,8 +4123,8 @@ function gradeBtn(){const b=$("hubr")&&$("hubr").querySelector('[data-a="grade"]
 const _abW=window.__afterBuild;window.__afterBuild=()=>{_abW&&_abW();const hr=$("hubr");if(hr&&!hr.querySelector('[data-a="grade"]')){hr.insertAdjacentHTML("afterbegin",ib("grade","🎓","年級"));hr.insertAdjacentHTML("beforeend",ib("maplock","🗺️","開放地圖"))}gradeBtn();mapLk();if(!PICKG)welcome(false)};
 // ---- 🏆 榮耀殿堂：班級榮耀／個人榮耀（個人榮耀＝抽籤排位戰的成績） ----
 let HT2="c",HSONG="";
-function pkTotals(){const P={};Object.keys(PKC.lb||{}).forEach(song=>{if(!SONGS[song])return;lbList(song).forEach((x,i)=>{const p=P[x.n]||(P[x.n]={n:x.n,tot:0,cnt:0,gold:0,podium:0});p.tot+=x.sc;p.cnt++;if(i===0)p.gold++;if(i<3)p.podium++})});
- return Object.values(P).sort((a,b)=>b.tot-a.tot||b.gold-a.gold||a.n-b.n)}
+function pkTotals(){const P={};Object.keys(PKC.lb||{}).forEach(song=>{if(!SONGS[song])return;lbList(song).forEach((x,i)=>{const p=P[x.n]||(P[x.n]={n:x.n,tot:0,best:0,bs:"",cnt:0,gold:0,podium:0});p.tot+=x.sc;if(x.sc>p.best){p.best=x.sc;p.bs=song}p.cnt++;if(i===0)p.gold++;if(i<3)p.podium++})});
+ return Object.values(P).sort((a,b)=>b.best-a.best||b.gold-a.gold||a.n-b.n)}
 const glPad=n=>String(n).padStart(2,"0"),glN=n=>Number(n||0).toLocaleString();
 function clsRows(){return CLS.list.map(k=>{const cur=k.id===CLS.cur,st=cur?STARS:bget(k.id,"rgStars",{}),sa=cur?ST:bget(k.id,"rgStat",{});const r=rpCalc(st,sa,cfgFor(clsGrade(k)).main);return{k,cur,...r}}).sort((a,b)=>b.rp-a.rp||b.stars-a.stars)}
 function glStats(a){return`<div class="glst">${a.map(([l,v])=>`<div><small>${l}</small><b>${v}</b></div>`).join("")}</div>`}
@@ -4144,10 +4144,10 @@ function hallPersonal(){const T=pkTotals(),songs=Object.keys(PKC.lb||{}).filter(
  if(!songs.includes(HSONG))HSONG=songs[0]||"";
  const best=Math.max(0,...songs.map(k=>lbList(k)[0].sc)),champ=T[0],tot=Math.max(1,pkMax()-[...pkEx()].filter(n=>n>=1&&n<=pkMax()).length),used=(PKC.used||[]).length;
  const left=`<div class="glc"><div class="glme"><div class="glring gacha">${JARSVG}</div><div><small>抽籤排位戰</small><b>${champ?`本班冠軍：${pkWho(champ.n)}`:"等待第一位挑戰者"}</b><p>被抽到就是你的舞台，每一次上場都是榮耀！</p></div></div>
-  ${glStats([["上榜人數",T.length],["挑戰曲目",songs.length],["單曲最高",best],["冠軍總分",champ?glN(champ.tot):0]])}
+  ${glStats([["上榜人數",T.length],["挑戰曲目",songs.length],["單曲最高",best],["冠軍最高分",champ?glN(champ.best):0]])}
   ${glProg("抽籤進度",used/tot*100,`${used} / ${tot}`,"全部抽完會重新開始")}
   ${hkPanel()}</div>`;
- const right=`<div class="glc"><h3>👑 個人總榜</h3>${T.length?`<div class="glrows">${T.map((p,i)=>`<div class="glr${i===0?" me":""}"><span>${glPad(i+1)}</span><b>${pkWho(p.n)}<small>${p.cnt} 首${p.gold?`・👑×${p.gold}`:""}</small></b><em>${glN(p.tot)} 分</em></div>`).join("")}</div>`:`<p class="glnone">還沒有人上榜，按左邊的「開始抽籤排位戰」，成為第一位榮耀守護者！</p>`}
+ const right=`<div class="glc"><h3>👑 個人總榜</h3>${T.length?`<div class="glrows">${T.map((p,i)=>`<div class="glr${i===0?" me":""}"><span>${glPad(i+1)}</span><b>${pkWho(p.n)}<small>${esc(p.bs)}${p.gold?`・👑×${p.gold}`:""}</small></b><em>${glN(p.best)} 分</em></div>`).join("")}</div>`:`<p class="glnone">還沒有人上榜，按左邊的「開始抽籤排位戰」，成為第一位榮耀守護者！</p>`}
   <p class="glnote">總分＝每首曲子的最佳成績加總；👑 是拿到單曲第一名的次數。</p></div>`;
  return{title:"個人榮耀",grid:left+right,below:songs.length?`<div class="glc glwide"><h3>🎵 各曲排行榜　<select id="hlsong" aria-label="選擇曲目">${songs.map(k=>`<option${k===HSONG?" selected":""}>${esc(k)}</option>`).join("")}</select></h3><div id="hlboard" class="glrows">${songBoard(HSONG)}</div></div>`:""}}
 function songBoard(song){return lbList(song).map((x,i)=>`<div class="glr${i===0?" me":""}"><span>${i<3?["🥇","🥈","🥉"][i]:glPad(i+1)}</span><b>${pkWho(x.n)}<small>${"★".repeat(x.s||0)}${"☆".repeat(3-(x.s||0))}</small></b><em>${x.sc} 分</em></div>`).join("")}
