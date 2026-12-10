@@ -3422,7 +3422,7 @@ function go(where){if(where==="songs")openSheet("songs");else act(where)}
 let TAB="m";
 function bar(v,n){return`<div class="qb"><i style="width:${Math.round(Math.min(1,v/n)*100)}%"></i></div>`}
 function renderQ(tab){TAB=tab||TAB;roll();const c=$("sh-q").querySelector(".sc"),k=counts(),dl=dailyList();
- let h=`<div class="qtabs"><button data-t="m" class="${TAB==="m"?"on":""}">📖 主線任務<b class="bdg"${k.m?"":" hidden"}>${k.m}</b></button><button data-t="d" class="${TAB==="d"?"on":""}">📅 本週任務<b class="bdg"${k.d?"":" hidden"}>${k.d}</b></button><button data-t="s" class="${TAB==="s"?"on":""}">🗺️ 支線任務<b class="bdg"${k.s?"":" hidden"}>${k.s}</b></button></div>`;
+ let h=`<div class="qall" style="margin-bottom:8px"><span style="font-size:30px">🎁</span><b>${k.m+k.d+k.s?`有 ${k.m+k.d+k.s} 個任務獎勵可以領取`:"目前沒有可領取的獎勵"}<br><small style="font-weight:700">主線・本週・支線一次全部領完</small></b><button class="qa${k.m+k.d+k.s?" claim":""}" data-ca="1"${k.m+k.d+k.s?"":" disabled"}>一鍵領取</button></div><div class="qtabs"><button data-t="m" class="${TAB==="m"?"on":""}">📖 主線任務<b class="bdg"${k.m?"":" hidden"}>${k.m}</b></button><button data-t="d" class="${TAB==="d"?"on":""}">📅 本週任務<b class="bdg"${k.d?"":" hidden"}>${k.d}</b></button><button data-t="s" class="${TAB==="s"?"on":""}">🗺️ 支線任務<b class="bdg"${k.s?"":" hidden"}>${k.s}</b></button></div>`;
  if(TAB==="m")h+=mainHTML();else if(TAB==="d"){const alld=dl.every(q=>DY.c.includes(q.id)),gotAll=DY.c.includes("_all"),nd=dl.filter(q=>DY.c.includes(q.id)).length;
   h+=`<div class="qall"><span style="font-size:34px">${gotAll?"🎊":"🎁"}</span><b>本週寶箱：完成 ${nd} / ${dl.length} 個本週任務<br><small style="font-weight:700">全部領取後可開寶箱：💰${ALLB.c}　⭐EXP ${ALLB.x}</small></b>${gotAll?`<button class="qa" disabled>已開啟</button>`:`<button class="qa${alld?" claim":""}" data-all="1"${alld?"":" disabled"}>開寶箱</button>`}</div>`;
   dl.forEach(q=>{const v=dv(q),done=v>=q.n,got=DY.c.includes(q.id);h+=`<div class="qr${got?" got":done?" done":""}"><div class="qi">${q.ic}</div><div><div class="qt">${q.t}</div>${bar(v,q.n)}<div class="qw">${v} / ${q.n}　獎勵 💰${q.c}　⭐EXP ${q.x}</div></div>${got?`<button class="qa" disabled>已領取</button>`:done?`<button class="qa claim" data-cd="${q.id}">領取</button>`:`<button class="qa" data-go="${q.go}">前往</button>`}</div>`});
@@ -3430,7 +3430,7 @@ function renderQ(tab){TAB=tab||TAB;roll();const c=$("sh-q").querySelector(".sc")
  else{h+=sideCustomHTML();SIDE.forEach(s=>{const i=SQ[s.id]||0,fin=i>=s.st.length,n=fin?s.st[s.st.length-1]:s.st[i],v=Math.min(n,sval(s.k)),done=!fin&&v>=n,r=sRew(Math.min(i,s.st.length-1));
   h+=`<div class="qr${fin?" got":done?" done":""}"><div class="qi">${s.ic}</div><div><div class="qt">${s.n}　<small style="color:#8a5a00">第 ${Math.min(i+1,s.st.length)} / ${s.st.length} 階</small></div><div class="qd">${s.d}達到 ${n}</div>${bar(v,n)}<div class="qw">${fin?"🎉 已完成全部階段":`${v} / ${n}　獎勵 💰${r.c}　⭐EXP ${r.x}`}</div></div>${fin?`<button class="qa" disabled>完成</button>`:done?`<button class="qa claim" data-cs="${s.id}">領取</button>`:`<button class="qa" data-go="${s.go}">前往</button>`}</div>`})}
  c.innerHTML=h;
- c.onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.t){renderQ(b.dataset.t);return}if(b.dataset.song){goSong(b.dataset.song);return}if(b.dataset.cm){claimM(+b.dataset.cm);return}if(b.dataset.cc){claimC(+b.dataset.cc);return}if(b.dataset.qe){qEdit();return}if(b.dataset.go){go(b.dataset.go);return}
+ c.onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.t){renderQ(b.dataset.t);return}if(b.dataset.ca){claimAllQ();return}if(b.dataset.song){goSong(b.dataset.song);return}if(b.dataset.cm){claimM(+b.dataset.cm);return}if(b.dataset.cc){claimC(+b.dataset.cc);return}if(b.dataset.qe){qEdit();return}if(b.dataset.go){go(b.dataset.go);return}
   if(b.dataset.cd){const q=dailyList().find(x=>x.id===b.dataset.cd);if(q&&dv(q)>=q.n&&!DY.c.includes(q.id)){DY.c.push(q.id);LS.set("rgDaily",DY);gain(q.x,q.c);toast(`✅ ${q.t}<br>💰 +${q.c}　⭐ EXP +${q.x}`)}renderQ();return}
   if(b.dataset.all){if(!DY.c.includes("_all")&&dailyList().every(q=>DY.c.includes(q.id))){DY.c.push("_all");LS.set("rgDaily",DY);gain(ALLB.x,ALLB.c);toast(`🎊 本週寶箱打開了！<br>💰 +${ALLB.c}　⭐ EXP +${ALLB.x}`,true)}renderQ();return}
   if(b.dataset.cs){const s=SIDE.find(x=>x.id===b.dataset.cs),i=SQ[s.id]||0;if(i<s.st.length&&sval(s.k)>=s.st[i]){SQ[s.id]=i+1;LS.set("rgSide",SQ);const r=sRew(i);gain(r.x,r.c);toast(`🗺️ ${s.n}・第 ${i+1} 階完成！<br>💰 +${r.c}　⭐ EXP +${r.x}`,i+1===s.st.length)}renderQ();return}}}
@@ -3560,6 +3560,17 @@ function sideCustomHTML(){let h=`<div class="qall"><span style="font-size:32px">
  return h+`<h3 style="margin:16px 0 8px">🗺️ 一般支線任務</h3>`}
 function claimM(i){const r=mainWalk()[i];if(!r||!r.done||r.lock||r.got)return;MQ.m.push(mkey(i,r.q));LS.set("rgMQ",MQ);const R=mRew(i);gain(R.x,R.c);toast(`📖 主線第 ${i+1} 章完成！<br>💰 +${R.c}　⭐ EXP +${R.x}`,i===QC.main.length-1);renderQ()}
 function claimC(i){const q=QC.side[i];if(!q||!SONGS[q.k]||stOf(q.k)<q.s||MQ.s.includes(ckey(q)))return;MQ.s.push(ckey(q));LS.set("rgMQ",MQ);const R=cRew(q);gain(R.x,R.c);toast(`🎯 ${esc(q.k)} 完成！<br>💰 +${R.c}　⭐ EXP +${R.x}`);renderQ()}
+function claimAllQ(){roll();let x=0,c=0,n=0,big=false;
+  try{mainWalk().forEach((r,i)=>{if(r.done&&!r.lock&&!r.got){MQ.m.push(mkey(i,r.q));const R=mRew(i);x+=R.x;c+=R.c;n++}});
+   QC.side.forEach((q,i)=>{if(SONGS[q.k]&&stOf(q.k)>=q.s&&!MQ.s.includes(ckey(q))){MQ.s.push(ckey(q));const R=cRew(q);x+=R.x;c+=R.c;n++}});
+   LS.set("rgMQ",MQ)}catch(e){}
+  dailyList().forEach(q=>{if(dv(q)>=q.n&&!DY.c.includes(q.id)){DY.c.push(q.id);x+=q.x;c+=q.c;n++}});
+  if(!DY.c.includes("_all")&&dailyList().every(q=>DY.c.includes(q.id))){DY.c.push("_all");x+=ALLB.x;c+=ALLB.c;n++;big=true}
+  LS.set("rgDaily",DY);
+  SIDE.forEach(sd=>{let i=SQ[sd.id]||0;while(i<sd.st.length&&sval(sd.k)>=sd.st[i]){const r=sRew(i);x+=r.x;c+=r.c;n++;i++}SQ[sd.id]=i});
+  LS.set("rgSide",SQ);
+  if(n){gain(x,c);toast(`🎁 一鍵領取 ${n} 個任務獎勵！<br>💰 +${c}　⭐ EXP +${x}`,big||n>=3)}
+  renderQ()}
 function goSong(k){[...M.querySelectorAll(".sheet")].forEach(s=>s.hidden=true);if(!SONGS[k])return;start(k).catch(err=>{$("micmsg").textContent="無法開始遊戲："+(err&&err.message||err)})}
 window.qcRename=(o,n)=>{[QCALL,...Object.values(QCALL.g)].forEach(x=>[...(x.main||[]),...(x.side||[])].forEach(q=>{if(q.k===o)q.k=n}));qcSave()};
 function qEdit(tg){const c=$("sh-q").querySelector(".sc"),first=songKeys0()[0]||"";
