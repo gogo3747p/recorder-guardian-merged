@@ -2042,7 +2042,7 @@ body:not(.tmode) [data-a="maplock"]{display:none!important}
 .glr span{color:#8a6a40;font-size:15px;min-width:1.8em}.glr b{flex:1;min-width:0;color:#3a2412;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .glr b small{font-size:12px;color:#a08050;font-weight:700;margin-left:8px}.glr em{font-style:normal;color:#5a3a8a;font-size:16px;white-space:nowrap}
 .glr.me{background:#efe3fb;border-color:#b48be0}
-.glnote{font-size:13px;color:#7a5a38;line-height:1.6;margin:12px 0 0}.glnone{font-weight:900;color:#8a6a40;text-align:center;padding:18px 6px}
+.glnote{font-size:13px;color:#7a5a38;line-height:1.6;margin:12px 0 0}.hlf{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}.hlf select,#hlsong,#hlsp{font:inherit;font-size:15px;font-weight:900;color:#3a2412;background:#fffaf0;border:2px solid #d9bd85;border-radius:10px;padding:6px 10px;min-height:40px;max-width:100%}.glnone{font-weight:900;color:#8a6a40;text-align:center;padding:18px 6px}
 .glhelp{margin-top:8px;font-size:14px}.glhelp summary{cursor:pointer;font-weight:900}
 .glwide select{font:inherit;font-size:15px;padding:3px 8px;border-radius:8px;border:2px solid #e0b56a;background:#fffaf0}
 .glach .pfst div{background:#fffaf0}
@@ -3874,8 +3874,13 @@ function pkSpin(el,final,ms){return new Promise(res=>{const all=[];for(let i=1;i
 const rkMedal=i=>["🥇","🥈","🥉"][i]||`${i+1}`;
 // 排行榜：每首曲子 × 每位同學只留最佳成績
 const lbList=song=>Object.entries(PKC.lb[song]||{}).map(([n,v])=>({n:+n,...v})).sort((a,b)=>b.sc-a.sc||b.acc-a.acc||a.t-b.t);
+/* 速度：每首曲子除了「全部速度」的總成績，另外分速度記錄每位同學的最佳成績（PKC.lbs[曲][速度][座號]） */
+const spK=v=>String(+(v==null?$("speed").value:v)||0);
+const SPDS=()=>{const o=$("speed");return o?[...o.options].map(x=>[spK(x.value),x.textContent.trim()]):[["0.6","慢速 ♩=48"],["0.75","中慢速 ♩=60"],["0.9","中速 ♩=72"],["1.05","中快速 ♩=84"],["1.2","快速 ♩=96"]]};
+const spTag=sp=>{const f=SPDS().find(x=>x[0]===sp);return f?(f[1].match(/♩=\d+/)||[f[1]])[0]:""};
+const lbScope=(song,sp)=>sp?Object.entries((((PKC.lbs||{})[song])||{})[sp]||{}).map(([n,v])=>({n:+n,...v})).sort((a,b)=>b.sc-a.sc||b.acc-a.acc||a.t-b.t):lbList(song);
 function lbPost(song,n,r){const old=lbList(song),oi=old.findIndex(x=>x.n===n),L=PKC.lb[song]||(PKC.lb[song]={}),prev=L[n]?{...L[n]}:null;
- const up=!prev||r.sc>prev.sc||(r.sc===prev.sc&&r.acc>prev.acc);if(up)L[n]={sc:r.sc,acc:r.acc,s:r.s,t:Date.now()};pkSave();
+ const up=!prev||r.sc>prev.sc||(r.sc===prev.sc&&r.acc>prev.acc);const sp=spK();if(up)L[n]={sc:r.sc,acc:r.acc,s:r.s,t:Date.now(),sp};{const B=((PKC.lbs||(PKC.lbs={}))[song]||(PKC.lbs[song]={}))[sp]||(PKC.lbs[song][sp]={}),pb=B[n];if(!pb||r.sc>pb.sc||(r.sc===pb.sc&&r.acc>pb.acc))B[n]={sc:r.sc,acc:r.acc,s:r.s,t:Date.now()}}pkSave();
  const neu=lbList(song);return{old,oi,neu,ni:neu.findIndex(x=>x.n===n),up,prev}}
 const lbRow=(x,i,me)=>`<div class="lbr${me?" me":""}${i<3?" top"+(i+1):""}"><span class="lbm">${rkMedal(i)}</span><b>${pkWho(x.n)}</b><small>${"★".repeat(x.s||0)}${"☆".repeat(3-(x.s||0))}</small><em>${x.sc}</em></div>`;
 function lbStatic(song,hl){const L=lbList(song);return`<div class="lbt"><div class="lbhd"><div class="lbti">直笛排行榜</div><div class="lbsong">《${esc(song)}》</div></div>
@@ -3975,7 +3980,7 @@ function renderPK(){const sh=mkSheet("pk","⚔️ 排位戰"),c=sh.querySelector
   if(k==="clear"){RK.list=[];renderPK();return}
   if(k==="cancel"){const s=RK.song;RK=rkNew();RK.song=s;renderPK();return}
   if(k==="reset"){if(confirm("把「已抽過」的紀錄清空，所有號碼重新開始抽？")){PKC.used=[];pkSave();renderPK()}return}
-  if(k==="lbclr"){if(confirm(`清除《${RK.song}》的排行榜？所有同學在這首曲子的排名紀錄都會刪除。`)){delete PKC.lb[RK.song];pkSave();renderPK()}return}
+  if(k==="lbclr"){if(confirm(`清除《${RK.song}》的排行榜？所有同學在這首曲子的排名紀錄都會刪除。`)){delete PKC.lb[RK.song];if(PKC.lbs)delete PKC.lbs[RK.song];pkSave();renderPK()}return}
   if(k==="rs"){const f=$("pkfold").value,L=(f?songsIn(f):[...sel.options].map(o=>o.value)).filter(k=>SONGS[k]);if(!L.length)return;const pick=pkPick(L);sel.value=pick;RK.song=pick;side();sel.classList.remove("flash");void sel.offsetWidth;sel.classList.add("flash");pkBeep(880,.15);toast("🎵 抽到《"+esc(pick)+"》")}}}
 const _osPK=openSheet;openSheet=function(id){if(id==="pk"){mkSheet("pk","⚔️ 排位戰");renderPK()}_osPK(id)};
 const _actPK=act;act=function(a){if(a==="pk")return openSheet("pk");return _actPK(a)};
@@ -4133,9 +4138,22 @@ function welcome(again){let w=$("welc");if(w)w.remove();w=document.createElement
 function gradeBtn(){const b=$("hubr")&&$("hubr").querySelector('[data-a="grade"]');if(b)b.querySelector("span").textContent=PICKG?grName(PICKG):"選擇年級"}
 const _abW=window.__afterBuild;window.__afterBuild=()=>{_abW&&_abW();const hr=$("hubr");if(hr&&!hr.querySelector('[data-a="grade"]')){hr.insertAdjacentHTML("afterbegin",ib("grade","🎓","年級"));hr.insertAdjacentHTML("beforeend",ib("maplock","🗺️","開放地圖"))}gradeBtn();mapLk();if(!PICKG)welcome(false)};
 // ---- 🏆 榮耀殿堂：班級榮耀／個人榮耀（個人榮耀＝抽籤排位戰的成績） ----
-let HT2="c",HSONG="";
-function pkTotals(){const P={};Object.keys(PKC.lb||{}).forEach(song=>{if(!SONGS[song])return;lbList(song).forEach((x,i)=>{const p=P[x.n]||(P[x.n]={n:x.n,tot:0,best:0,bs:"",cnt:0,gold:0,podium:0});p.tot+=x.sc;if(x.sc>p.best){p.best=x.sc;p.bs=song}p.cnt++;if(i===0)p.gold++;if(i<3)p.podium++})});
+let HT2="c",HSONG="",HSP="",HTS="",HTP="";
+function pkTotals(fs,sp){const P={};(fs?[fs]:Object.keys(PKC.lb||{})).forEach(song=>{if(!SONGS[song])return;lbScope(song,sp).forEach((x,i)=>{const p=P[x.n]||(P[x.n]={n:x.n,tot:0,best:0,bs:"",bsp:"",cnt:0,gold:0,podium:0});p.tot+=x.sc;if(x.sc>p.best){p.best=x.sc;p.bs=song;p.bsp=x.sp||""}p.cnt++;if(i===0)p.gold++;if(i<3)p.podium++})});
  return Object.values(P).sort((a,b)=>b.best-a.best||b.gold-a.gold||a.n-b.n)}
+const pkSongs=()=>Object.keys(PKC.lb||{}).filter(k=>SONGS[k]&&lbList(k).length).sort((a,b)=>lbList(b).length-lbList(a).length);
+const pkSel=(id,val,opts)=>`<select id="${id}">${opts.map(([v,l])=>`<option value="${esc(v)}"${v===val?" selected":""}>${esc(l)}</option>`).join("")}</select>`;
+/* 個人總榜：可以選曲目、選速度 */
+function totPanel(){const songs=pkSongs();if(!songs.length)return`<h3>👑 個人總榜</h3><p class="glnone">還沒有人上榜，按左邊的「開始抽籤排位戰」，成為第一位榮耀守護者！</p>`;
+ if(HTS&&!songs.includes(HTS))HTS="";const sp=HTP;
+ const filt=`<div class="hlf">${pkSel("hlts",HTS,[["","全部曲目"],...songs.map(k=>[k,k])])}${pkSel("hltp",sp,[["","全部速度"],...SPDS()])}</div>`;
+ let rows,note;
+ if(HTS){rows=lbScope(HTS,sp).map((x,i)=>`<div class="glr${i===0?" me":""}"><span>${i<3?["🥇","🥈","🥉"][i]:glPad(i+1)}</span><b>${pkWho(x.n)}<small>${stars3(x.s||0)}${!sp&&x.sp?"　"+spTag(x.sp):""}</small></b><em>${x.sc} 分</em></div>`);
+  note=`《${esc(HTS)}》${sp?"・"+spTag(sp):""}：每位同學的最高分，同分時準確率高的在前。`}
+ else{rows=pkTotals("",sp).map((p,i)=>`<div class="glr${i===0?" me":""}"><span>${glPad(i+1)}</span><b>${pkWho(p.n)}<small>${esc(p.bs)}${!sp&&p.bsp?" "+spTag(p.bsp):""}${p.gold?`・👑×${p.gold}`:""}</small></b><em>${glN(p.best)} 分</em></div>`);
+  note=`依每位同學的單次最高分排名${sp?"（"+spTag(sp)+"）":""}；👑 是拿到單曲第一名的次數。`}
+ return`<h3>👑 個人總榜</h3>${filt}${rows.length?`<div class="glrows">${rows.join("")}</div>`:`<p class="glnone">這個條件還沒有人上榜</p>`}<p class="glnote">${note}</p>`}
+function totBind(c){const box=c.querySelector("#hltotc");if(!box)return;const re=()=>{box.innerHTML=totPanel();totBind(c)},a=box.querySelector("#hlts"),b=box.querySelector("#hltp");a&&(a.onchange=()=>{HTS=a.value;re()});b&&(b.onchange=()=>{HTP=b.value;re()})}
 const glPad=n=>String(n).padStart(2,"0"),glN=n=>Number(n||0).toLocaleString();
 function clsRows(){return CLS.list.map(k=>{const cur=k.id===CLS.cur,st=cur?STARS:bget(k.id,"rgStars",{}),sa=cur?ST:bget(k.id,"rgStat",{});const r=rpCalc(st,sa,cfgFor(clsGrade(k)).main);return{k,cur,...r}}).sort((a,b)=>b.rp-a.rp||b.stars-a.stars)}
 function glStats(a){return`<div class="glst">${a.map(([l,v])=>`<div><small>${l}</small><b>${v}</b></div>`).join("")}</div>`}
@@ -4151,17 +4169,16 @@ function hallClass(){const all=clsRows(),me=myRP(),R=rankOf(me.rp),gs=[...new Se
   <p class="glnote">依段位積分排序：每顆星 +10、每座城堡 +40、每次守護成功 +3。${HGR?`目前只顯示${GN[HGR-1]}年級的班級。`:""}${CLS.list.length<2?"目前只有一個班級，按畫面上方「🏫 我的班級」可以新增其他班互相比賽。":""}</p>
   <details class="glhelp"><summary>📘 段位一覽</summary><div class="rkt">${TIERS.map(t=>`<span class="rk" style="--rc:${t[2]}">${t[1]} ${t[0]}　${t[3]} 分起</span>`).join("")}</div><p>每個段位分成 III、II、I 三階，I 最高。</p></details></div>`;
  return{title:"班級榮耀",grid:left+right,below:"ach"}}
-function hallPersonal(){const T=pkTotals(),songs=Object.keys(PKC.lb||{}).filter(k=>SONGS[k]&&lbList(k).length).sort((a,b)=>lbList(b).length-lbList(a).length);
- if(!songs.includes(HSONG))HSONG=songs[0]||"";
- const best=Math.max(0,...songs.map(k=>lbList(k)[0].sc)),champ=T[0],tot=Math.max(1,pkMax()-[...pkEx()].filter(n=>n>=1&&n<=pkMax()).length),used=(PKC.used||[]).length;
- const left=`<div class="glc"><div class="glme"><div class="glring gacha">${JARSVG}</div><div><small>抽籤排位戰</small><b>${champ?`本班冠軍：${pkWho(champ.n)}`:"等待第一位挑戰者"}</b><p>被抽到就是你的舞台，每一次上場都是榮耀！</p></div></div>
+function hallPersonal(){const T=pkTotals(),songs=pkSongs();
+  if(!songs.includes(HSONG))HSONG=songs[0]||"";
+  const best=Math.max(0,...songs.map(k=>lbList(k)[0].sc)),champ=T[0],tot=Math.max(1,pkMax()-[...pkEx()].filter(n=>n>=1&&n<=pkMax()).length),used=(PKC.used||[]).length;
+  const left=`<div class="glc"><div class="glme"><div class="glring gacha">${JARSVG}</div><div><small>抽籤排位戰</small><b>${champ?`本班冠軍：${pkWho(champ.n)}`:"等待第一位挑戰者"}</b><p>被抽到就是你的舞台，每一次上場都是榮耀！</p></div></div>
   ${glStats([["上榜人數",T.length],["挑戰曲目",songs.length],["單曲最高",best],["冠軍最高分",champ?glN(champ.best):0]])}
   ${glProg("抽籤進度",used/tot*100,`${used} / ${tot}`,"全部抽完會重新開始")}
   ${hkPanel()}</div>`;
- const right=`<div class="glc"><h3>👑 個人總榜</h3>${T.length?`<div class="glrows">${T.map((p,i)=>`<div class="glr${i===0?" me":""}"><span>${glPad(i+1)}</span><b>${pkWho(p.n)}<small>${esc(p.bs)}${p.gold?`・👑×${p.gold}`:""}</small></b><em>${glN(p.best)} 分</em></div>`).join("")}</div>`:`<p class="glnone">還沒有人上榜，按左邊的「開始抽籤排位戰」，成為第一位榮耀守護者！</p>`}
-  <p class="glnote">總分＝每首曲子的最佳成績加總；👑 是拿到單曲第一名的次數。</p></div>`;
- return{title:"個人榮耀",grid:left+right,below:songs.length?`<div class="glc glwide"><h3>🎵 各曲排行榜　<select id="hlsong" aria-label="選擇曲目">${songs.map(k=>`<option${k===HSONG?" selected":""}>${esc(k)}</option>`).join("")}</select></h3><div id="hlboard" class="glrows">${songBoard(HSONG)}</div></div>`:""}}
-function songBoard(song){return lbList(song).map((x,i)=>`<div class="glr${i===0?" me":""}"><span>${i<3?["🥇","🥈","🥉"][i]:glPad(i+1)}</span><b>${pkWho(x.n)}<small>${"★".repeat(x.s||0)}${"☆".repeat(3-(x.s||0))}</small></b><em>${x.sc} 分</em></div>`).join("")}
+  const right=`<div class="glc" id="hltotc">${totPanel()}</div>`;
+  return{title:"個人榮耀",grid:left+right,below:songs.length?`<div class="glc glwide"><h3>🎵 各曲排行榜　${pkSel("hlsong",HSONG,songs.map(k=>[k,k]))}${pkSel("hlsp",HSP,[["","全部速度"],...SPDS()])}</h3><div id="hlboard" class="glrows">${songBoard(HSONG,HSP)}</div></div>`:""}}
+function songBoard(song,sp){const L=lbScope(song,sp);return L.length?L.map((x,i)=>`<div class="glr${i===0?" me":""}"><span>${i<3?["🥇","🥈","🥉"][i]:glPad(i+1)}</span><b>${pkWho(x.n)}<small>${stars3(x.s||0)}${!sp&&x.sp?"　"+spTag(x.sp):""}</small></b><em>${x.sc} 分</em></div>`).join(""):`<p class="glnone">這個速度還沒有人上榜</p>`}
 renderHall=function(tab){if(tab==="p"||tab==="c")HT2=tab;else if(tab==="r"||tab==="a")HT2="c";
  const s=mkSheet("rank","🏆 榮耀殿堂");s.classList.add("gl");const c=s.querySelector(".sc");
  const im=document.querySelector("#hubbg img:not(.bk)");im&&s.style.setProperty("--glbg",`url("${im.src}")`);
@@ -4174,7 +4191,7 @@ renderHall=function(tab){if(tab==="p"||tab==="c")HT2=tab;else if(tab==="r"||tab=
   <p class="glfoot">✦ 在直笛城鎮勤加練習，開啟你的下一場冒險 ✦</p>`;
  c.querySelector(".gltabs").onclick=e=>{const b=e.target.closest("[data-hm]");b&&renderHall(b.dataset.hm)};
  c.querySelector(".glx").onclick=()=>closeSheet(s);c.querySelectorAll("[data-gr]").forEach(b=>b.onclick=()=>{HGR=+b.dataset.gr;renderHall("c")});
- const sel=c.querySelector("#hlsong");sel&&(sel.onchange=()=>{HSONG=sel.value;$("hlboard").innerHTML=songBoard(HSONG)});if(HT2==="p")hkBind(c);const fr=c.querySelector(".hkchip.fresh");fr?fr.scrollIntoView({block:"center"}):(c.scrollTop=0)};
+ const sel=c.querySelector("#hlsong");sel&&(sel.onchange=()=>{HSONG=sel.value;$("hlboard").innerHTML=songBoard(HSONG,HSP)});const sps=c.querySelector("#hlsp");sps&&(sps.onchange=()=>{HSP=sps.value;$("hlboard").innerHTML=songBoard(HSONG,HSP)});totBind(c);if(HT2==="p")hkBind(c);const fr=c.querySelector(".hkchip.fresh");fr?fr.scrollIntoView({block:"center"}):(c.scrollTop=0)};
 // ---- 🎋 命運籤筒：在個人榮耀頁直接抽籤、手動加入、上場挑戰 ----
 const JARSVG=`<svg class="jar" viewBox="0 0 100 130" aria-hidden="true"><g class="jsticks">${[[30,-9,14],[38,-4,6],[46,2,2],[54,-2,8],[62,6,4],[69,10,12]].map(([x,r,y])=>`<g transform="rotate(${r} ${x} 60)"><rect x="${x-3}" y="${y}" width="6" height="62" rx="2.5" fill="#f1d9a4" stroke="#b98a4a" stroke-width="1"/><rect x="${x-3}" y="${y}" width="6" height="11" rx="2.5" fill="#d9483b"/></g>`).join("")}</g>
  <defs><linearGradient id="jg" x1="0" x2="1"><stop offset="0" stop-color="#8a4a1f"/><stop offset=".45" stop-color="#c47c3c"/><stop offset="1" stop-color="#7a3f18"/></linearGradient></defs>
@@ -4519,7 +4536,7 @@ function mergeCls(rem,loc,id){const o=Object.assign({},rem,nn(loc)),bs=id&&M0.ba
  const a=J(rem.rgMQ),b=J(loc.rgMQ);if(a||b){const m={m:[...new Set([...(a&&a.m||[]),...(b&&b.m||[])])],s:[...new Set([...(a&&a.s||[]),...(b&&b.s||[])])]};o.rgMQ=JSON.stringify(Object.assign({},a,b,m))}
  const ba=J(rem.rgBoard),bb=J(loc.rgBoard);if(ba&&bb){const m=JSON.parse(JSON.stringify(ba));Object.entries(bb).forEach(([song,arr])=>{const A=m[song]||(m[song]=[]);(arr||[]).forEach(o=>{const e=A.find(x=>x.n===o.n);if(!e)A.push(o);else if(o.s>e.s){e.s=o.s;e.st=o.st;e.t=o.t}});A.sort((x,y)=>y.s-x.s||x.t-y.t);m[song]=A.slice(0,30)});o.rgBoard=JSON.stringify(m)}
  const pa=J(rem.rgProf),pb=J(loc.rgProf);if(pa&&pb){const re=+pa.exp||0,le=+pb.exp||0;pb.exp=bs?Math.max(0,re+le-bs.e):Math.max(re,le);o.rgProf=JSON.stringify(pb)}
- const ka=J(rem.rgPK),kb=J(loc.rgPK);if(ka&&kb){const lb=JSON.parse(JSON.stringify(ka.lb||{}));Object.entries(kb.lb||{}).forEach(([song,L])=>{const T=lb[song]||(lb[song]={});Object.entries(L).forEach(([n,v])=>{const w=T[n];if(!w||v.sc>w.sc||(v.sc===w.sc&&v.acc>w.acc))T[n]=v})});kb.lb=lb;o.rgPK=JSON.stringify(kb)}return o}
+ const ka=J(rem.rgPK),kb=J(loc.rgPK);if(ka&&kb){const lb=JSON.parse(JSON.stringify(ka.lb||{}));Object.entries(kb.lb||{}).forEach(([song,L])=>{const T=lb[song]||(lb[song]={});Object.entries(L).forEach(([n,v])=>{const w=T[n];if(!w||v.sc>w.sc||(v.sc===w.sc&&v.acc>w.acc))T[n]=v})});kb.lb=lb;{const ls=JSON.parse(JSON.stringify(ka.lbs||{}));Object.entries(kb.lbs||{}).forEach(([song,S])=>{const T=ls[song]||(ls[song]={});Object.entries(S).forEach(([sp,L])=>{const U=T[sp]||(T[sp]={});Object.entries(L).forEach(([n,v])=>{const w=U[n];if(!w||v.sc>w.sc||(v.sc===w.sc&&v.acc>w.acc))U[n]=v})})});kb.lbs=ls}o.rgPK=JSON.stringify(kb)}return o}
 function mergeBubble(o,rem,loc){
  {const a=J(rem.bubble_bests)||{},b=J(loc.bubble_bests)||{},m=Object.assign({},a);Object.keys(b).forEach(k=>{const x=a[k],y=b[k];m[k]=!x||(y&&(+y.score||0)>=(+x.score||0))?y:x});if(rem.bubble_bests!=null||loc.bubble_bests!=null)o.bubble_bests=JSON.stringify(m)}
  {const a=J(rem.bubble_lb)||{},b=J(loc.bubble_lb)||{},m={};new Set([...Object.keys(a),...Object.keys(b)]).forEach(k=>{const seen=new Set(),L=[];[...(a[k]||[]),...(b[k]||[])].forEach(e=>{const id=e&&(e.ts+"|"+e.name);if(!e||seen.has(id))return;seen.add(id);L.push(e)});m[k]=L.sort((x,y)=>y.score-x.score||y.acc-x.acc).slice(0,50)});if(rem.bubble_lb!=null||loc.bubble_lb!=null)o.bubble_lb=JSON.stringify(m)}
