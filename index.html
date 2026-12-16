@@ -3922,6 +3922,7 @@ async function pkGo(){if(!RK||!SONGS[RK.song]){toast("請先選一首曲子");re
  if(RK.phase==="setup"){RK.phase="play";RK.i=0;RK.got={};if(PKC.nore){RK.list.forEach(n=>{if(!PKC.used.includes(n))PKC.used.push(n)});pkSave()}}
  const n=RK.list[RK.i];[...M.querySelectorAll(".sheet")].forEach(s=>s.hidden=true);
  toast(`${RK.list.length>1?`第 ${RK.i+1} 位：`:""}${pkWho(n)} 上場！`,true);
+ {const v=PKC.sp||"",o=$("speed");if(v&&o&&spK()!==v){const op=[...o.options].find(x=>spK(x.value)===v);if(op){o.value=op.value;o.dispatchEvent(new Event("change"))}}}
  try{await start(RK.song)}catch(err){$("micmsg").textContent="無法開始遊戲："+(err&&err.message||err)}
  if($("play").hidden){openSheet("pk");rkMsg("⚠️ 沒有成功開始，請再按一次。")}}
 function pkBox(){let d=$("pkbox");if(!d){d=document.createElement("div");d.id="pkbox";$("over").appendChild(d)}d.hidden=false;return d}
@@ -3949,7 +3950,7 @@ function renderPK(){const sh=mkSheet("pk","⚔️ 排位戰"),c=sh.querySelector
   <div class="rkctl"><div><button class="qa claim big2" data-rk="draw">🎰 隨機抽</button><select id="rkcnt" aria-label="一次抽幾位">${[1,2,3,4,5,6].map(x=>`<option value="${x}">${x} 位</option>`).join("")}</select></div>
    <div><input id="rknum" inputmode="numeric" placeholder="指定座號，例如 7 或 3,15" aria-label="指定座號"><button class="qa" data-rk="add">➕ 加入</button></div></div></div>`}
  <h3 style="margin:10px 0 6px">👥 上場順序${play?"":"（可按 ✕ 移除）"}</h3><div id="rkchips" class="rkchips"></div>
- <div class="pksong"><label>🎵 排位曲目 <select id="pksong" aria-label="排位曲目"${play?" disabled":""}>${songOpts()}</select></label>${play?"":`<button class="qa" data-rk="rs">🎲 隨機抽曲目</button><select id="pkfold" aria-label="從哪個資料夾抽曲目"><option value="">從全部曲目抽</option>${allFolders().filter(p=>songsIn(p).length).map(p=>`<option>${esc(p)}</option>`).join("")}</select>`}</div>
+ <div class="pksong"><label>🎵 排位曲目 <select id="pksong" aria-label="排位曲目"${play?" disabled":""}>${songOpts()}</select></label>${pkSpSel("pksp",play)}${play?"":`<button class="qa" data-rk="rs">🎲 隨機抽曲目</button><select id="pkfold" aria-label="從哪個資料夾抽曲目"><option value="">從全部曲目抽</option>${allFolders().filter(p=>songsIn(p).length).map(p=>`<option>${esc(p)}</option>`).join("")}</select>`}</div>
  <p id="pkmsg" class="pkmsg" role="status"></p>
  <div class="pkbtns">${play?`<button class="qa claim big2" data-rk="go">▶ 繼續：${pkWho(RK.list[RK.i])} 上場</button><button class="qa" data-rk="cancel">結束這輪</button>`
   :`<button class="qa claim big2" id="rkstart" data-rk="go">▶ 開始挑戰</button><button class="qa" data-rk="shuf">🔀 打亂順序</button><button class="qa" data-rk="clear">🗑 清空名單</button>`}</div>
@@ -3966,7 +3967,7 @@ function renderPK(){const sh=mkSheet("pk","⚔️ 排位戰"),c=sh.querySelector
  const fillLP=()=>{const ks=Object.keys(PKC.lb).filter(k=>SONGS[k]&&lbList(k).length);if(!ks.includes(view))ks.unshift(view);lp.innerHTML=ks.map(k=>`<option value="${esc(k)}">${esc(k)}（${lbList(k).length} 人）</option>`).join("");lp.value=view};
  const show=()=>{$("lbtitle").innerHTML=`<small>${lbList(view).length} 人上榜</small>`;$("lbside").innerHTML=lbStatic(view)};
  const side=()=>{view=RK.song;fillLP();show();rkChips()};side();
- lp.onchange=()=>{view=lp.value;show()};
+ lp.onchange=()=>{view=lp.value;show()};{const ps=$("pksp");ps&&(ps.onchange=()=>{PKC.sp=ps.value;pkSave()})}
  sel.onchange=()=>{RK.song=sel.value;PKC.last=RK.song;pkSave();side()};
  if(!play){const upd=()=>{PKC.n=Math.max(2,Math.min(99,+$("pkn").value||30));PKC.ex=$("pkex").value;PKC.nore=$("pknore").checked;PKC.names=$("pknames").value;pkSave()};
   ["pkn","pkex","pknore","pknames"].forEach(id=>{$(id).onchange=()=>{upd();renderPK()}});
@@ -4142,6 +4143,7 @@ let HT2="c",HSONG="",HSP="",HTS="",HTP="";
 function pkTotals(fs,sp){const P={};(fs?[fs]:Object.keys(PKC.lb||{})).forEach(song=>{if(!SONGS[song])return;lbScope(song,sp).forEach((x,i)=>{const p=P[x.n]||(P[x.n]={n:x.n,tot:0,best:0,bs:"",bsp:"",cnt:0,gold:0,podium:0});p.tot+=x.sc;if(x.sc>p.best){p.best=x.sc;p.bs=song;p.bsp=x.sp||""}p.cnt++;if(i===0)p.gold++;if(i<3)p.podium++})});
  return Object.values(P).sort((a,b)=>b.best-a.best||b.gold-a.gold||a.n-b.n)}
 const pkSongs=()=>Object.keys(PKC.lb||{}).filter(k=>SONGS[k]&&lbList(k).length).sort((a,b)=>lbList(b).length-lbList(a).length);
+const pkSpSel=(id,play)=>{const cur=PKC.sp||spK();return`<label>⏱ 速度 <select id="${id}" aria-label="排位速度"${play?" disabled":""}>${SPDS().map(([v,l])=>`<option value="${v}"${v===cur?" selected":""}>${esc(l)}</option>`).join("")}</select></label>`};
 const pkSel=(id,val,opts)=>`<select id="${id}">${opts.map(([v,l])=>`<option value="${esc(v)}"${v===val?" selected":""}>${esc(l)}</option>`).join("")}</select>`;
 /* 個人總榜：可以選曲目、選速度 */
 function totPanel(){const songs=pkSongs();if(!songs.length)return`<h3>👑 個人總榜</h3><p class="glnone">還沒有人上榜，按左邊的「開始抽籤排位戰」，成為第一位榮耀守護者！</p>`;
@@ -4206,7 +4208,7 @@ function hkPanel(){const R=hkRK(),play=R.phase==="play";
   <div class="hkrow"><button class="glbtn" data-hk="draw">🎋 開始抽籤排位戰</button><select id="hkcnt" aria-label="一次抽幾位">${[1,2,3,4,5,6].map(x=>`<option value="${x}">抽 ${x} 位</option>`).join("")}</select></div>
   <div class="hkrow"><input id="hknum" inputmode="numeric" placeholder="手動加入座號，例如 7 或 3,15" aria-label="手動加入座號"><button class="hkadd" data-hk="add">＋ 加入</button></div>`}</div>
  <div class="hkround"><h4>⚔️ 本輪上場名單</h4><div class="hkchips">${chips}</div><p id="pkmsg" class="hkmsg" role="status"></p>
-  <div class="hkrow"><label>🎵 排位曲目 <select id="hksong"${play?" disabled":""}>${songOpts()}</select></label>${play?"":`<button class="hkb2" data-hk="rs">🎲 隨機曲目</button>`}</div>
+  <div class="hkrow"><label>🎵 排位曲目 <select id="hksong"${play?" disabled":""}>${songOpts()}</select></label>${pkSpSel("hksp",play)}${play?"":`<button class="hkb2" data-hk="rs">🎲 隨機曲目</button>`}</div>
   ${play?"":`<div class="hkrow"><button class="glbtn" data-hk="go"${R.list.length?"":" disabled"}>▶ 開始挑戰（${R.list.length} 人）</button><button class="hkb2" data-hk="shuf">🔀 打亂順序</button><button class="hkb2" data-hk="clear">清空名單</button></div>`}</div>
  ${play?"":`<details class="hkset"><summary>⚙ 抽籤設定（目前可抽 ${pkPool().length} 個號碼）</summary>
   <label>座號從 1 到 <input type="number" id="pkn" min="2" max="99" value="${pkMax()}" style="width:70px"> 號</label>
@@ -4214,7 +4216,7 @@ function hkPanel(){const R=hkRK(),play=R.phase==="play";
   <label><input type="checkbox" id="pknore"${PKC.nore?" checked":""}> 抽過的號碼不再抽（已抽 ${PKC.used.length} 位）</label> <button class="hkb2" data-hk="reset">↺ 全部重新開始</button>
   <label style="display:block;margin-top:8px">學生名單（選填，一行一位，第 1 行＝1 號）<textarea id="pknames" rows="4" placeholder="王小明&#10;李小華&#10;…">${esc(PKC.names||"")}</textarea></label>
   <small>抽籤會跳過「不抽的號碼」；手動加入的號碼一定會加入。</small></details>`}`}
-function hkBind(c){const R=hkRK(),sel=c.querySelector("#hksong");if(sel){sel.value=R.song;if(sel.value!==R.song&&sel.options.length){sel.selectedIndex=0;R.song=sel.value}sel.onchange=()=>{R.song=sel.value;PKC.last=R.song;pkSave()}}
+function hkBind(c){const R=hkRK(),sel=c.querySelector("#hksong"),hsp=c.querySelector("#hksp");hsp&&(hsp.onchange=()=>{PKC.sp=hsp.value;pkSave()});if(sel){sel.value=R.song;if(sel.value!==R.song&&sel.options.length){sel.selectedIndex=0;R.song=sel.value}sel.onchange=()=>{R.song=sel.value;PKC.last=R.song;pkSave()}}
  const num=c.querySelector("#hknum");num&&(num.onkeydown=e=>{e.stopPropagation();if(e.key==="Enter")hkAdd(num.value)});
  const upd=()=>{PKC.n=Math.max(2,Math.min(99,+$("pkn").value||30));PKC.ex=$("pkex").value;PKC.nore=$("pknore").checked;PKC.names=$("pknames").value;pkSave();renderHall("p")};
  ["pkn","pkex","pknore","pknames"].forEach(id=>{const x=c.querySelector("#"+id);x&&(x.onchange=upd)});
